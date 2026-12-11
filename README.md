@@ -1,100 +1,92 @@
-<h1 align="center"><img src="./assets/logo.gif" width="30px"> Discord Music Bot <img src="./assets/logo.gif" width="30px"></h1>
+<h1 align="center"><img src="./assets/logo.gif" width="30px"> Discord Music Bot (revived) <img src="./assets/logo.gif" width="30px"></h1>
 
-# 📦 | Project Archived
+A fork of [ItzSudhan/Discord-MusicBot](https://github.com/ItzSudhan/Discord-MusicBot) v5, made to play music again. The original project was archived in 2026, and since March 2026 its music playback no longer works at all.
 
-This repository is now archived and no longer maintained.
+## Why the original stopped working
 
-There will be no further updates, bug fixes, or support. The code will remain available for reference, learning purposes, or for anyone who wants to fork and continue development on their own.
+Discord now only accepts voice connections that support DAVE, its end-to-end encrypted voice protocol. The bot plays audio through a Lavalink server, and Lavalink v3, which the original was built for, has no DAVE support, so it can't join voice channels anymore. DAVE arrived in Lavalink 4.2.0, but the bot's Lavalink library (erela.js 2.4) only speaks the v3 protocol, which Lavalink 4 removed.
 
-Big thanks to everyone who contributed, starred, forked, or used this project. Appreciate you all 🫶
+This fork fixes that:
 
-## ✨Latest Updates
+- `lib/erela-v4-compat.js` patches erela.js to use the Lavalink v4 protocol and to send the voice channel ID that DAVE needs. It converts the replies back to the old format, so the commands and the erela plugins work unchanged.
+- The Docker setup runs the bot with [NodeLink](https://github.com/PerformanC/NodeLink), a lightweight Lavalink v4-compatible server, on Bun. The official Lavalink 4.2.2 is included as an alternative.
+- YouTube playback uses a current YouTube source and a remote signature decipher ([yt-cipher](https://github.com/kikkia/yt-cipher)), because YouTube's own player code changes too often for the built-in one.
 
-v5.1 Is in development! Go check it out [HERE!](https://github.com/wtfnotavailable/Discord-MusicBot)
+The music commands are the same as before: `/play`, `/search`, `/queue`, `/skip`, `/loop`, `/shuffle`, `/filters`, `/lyrics`, `/247` and the rest (`/help` lists them all).
 
-What do you gain from it? Let us explain:
- - Completely modular docker environment for easier development and deployment
- - A WORKING DASHBOARD!!!
- - DB Integration for you to save your favorite songs in
- - Integrated self hosted Lavalink
- - Dedicated query channel
- - More commands and functionalities
- - And so much more to come!
+## Requirements
 
-## 🔧 | About this fork
+- A Discord application with a bot token, from the [Developer Portal](https://discord.com/developers/applications)
+- Docker with Compose, or Node.js 22+ and a Lavalink v4 server (Lavalink 4.2.0 or newer, or NodeLink)
 
-The upstream bot stopped playing music in March 2026. Discord now requires DAVE (end-to-end encrypted voice), which Lavalink v3 doesn't support, and the bot's music library (erela.js) only speaks the v3 protocol. This fork changes that:
+## Setup with Docker
 
-- `lib/erela-v4-compat.js` makes erela.js talk the Lavalink v4 protocol, so the bot works with Lavalink 4.2+ or NodeLink without changes to its commands.
-- `docker compose up -d --build` runs the bot with [NodeLink](https://github.com/PerformanC/NodeLink) on Bun (about 25 to 35 MiB of RAM). `docker-compose.lavalink.yml` runs the official Lavalink instead.
-- YouTube playback works with the current YouTube plugin and a remote signature decipher. Spotify links need your own API keys.
+1. Copy `.env.example` to `.env` and fill in `token`, `clientId` and `adminId`. `adminId` is your numeric Discord user ID (enable Developer Mode, then right-click your name and pick Copy User ID).
+2. Register the slash commands. You only need to do this once, and again when commands change:
+   ```sh
+   docker compose run --rm bot node deploy/deployGlobal.js
+   ```
+3. Build and start the bot and NodeLink:
+   ```sh
+   docker compose up -d --build
+   ```
+4. Invite the bot to your server (replace `CLIENT_ID`):
+   `https://discord.com/oauth2/authorize?client_id=CLIENT_ID&permissions=277083450689&scope=bot%20applications.commands`
 
-Setup, measurements and what to do when YouTube breaks again: [README-LOCAL.md](README-LOCAL.md).
+Global slash commands can take a while to appear. `docker compose run --rm bot node deploy/deployGuild.js` asks for a server ID and registers them on that server right away.
 
-## 🚧 | Prerequisites
+NodeLink publishes no port. Only the bot reaches it, over the compose network. The bot's saved data (`db.json` and per-server files) is kept in the `bot-data` volume.
 
-- [Node.js 22+](https://nodejs.org/en/download/) (or Docker)
-- A Lavalink v4 server (Lavalink 4.2.0 or newer, or NodeLink). Both are included in this repository's Docker setup.
-- You'll need to run `npm run deploy` or `yarn deploy`. to initialized the slash commands. _You can do this on your pc
-  locally_
+To use the official Lavalink instead of NodeLink, run `./lavalink/fetch.sh` once to download Lavalink and its YouTube plugin, then use `docker compose -f docker-compose.lavalink.yml` wherever the steps above say `docker compose`.
 
-> NOTE: Lavalink is needed for music functionality. You need to have a working Lavalink server to make the bot work.
+### Coming from the original docker-compose
 
-## 📝 | Important Note if you're Switching from v4 to v5
+The bot's compose service is now called `bot`, but its container keeps the name `discord-musicbot`. If the container from the original setup still exists, `docker compose up` stops with a name conflict. Remove it first:
 
-1. Download and configure v5 in a seperate folder.
-2. Kick your bot out of your server.
-3. Reinvite the Bot with the right
-   scopes. [Example Invite URL (Change CLIENT_ID)](https://discord.com/oauth2/authorize?client_id=CLIENT_ID&permissions=277083450689&scope=bot%20applications.commands)
-4. Run `npm run deploy` or `yarn deploy` to initialize the slash commands. _You can do this on your pc locally_
-
-## 📝 | Tutorial
-
-### 🐳 Docker
-Copy `.env.example` to `.env` and fill in `token`, `clientId` and `adminId`. Then register the slash commands once, and build and start the bot and NodeLink:
 ```sh
-docker compose run --rm bot node deploy/deployGlobal.js
-docker compose up -d --build
-```
-### 💪🏻 Non-Docker
-> Fill in `.env` (see `.env.example`). The Lavalink node defaults to `127.0.0.1:2333` with password `youshallnotpass`; change it with `LAVALINK_HOST`, `LAVALINK_PORT` and `LAVALINK_PASSWORD`. See [README-LOCAL.md](README-LOCAL.md) for running Lavalink 4 locally.
-
-Install all dependencies and deploy Slash Commands
-```sh
-npm install
-npm run deploy
-```
-Start the bot
-```sh
-node index.js
+docker compose up -d --build --remove-orphans
 ```
 
-## 📝 | [Support Server](https://discord.gg/sbySMS7m3v)
+The original `docker/application.yml` (Lavalink v3) is gone. Lavalink settings are in `lavalink/application.yml`, and NodeLink settings are in `nodelink/config.ts`.
 
-If you have major coding issues with this bot, please join and ask for help.
+## Setup without Docker
 
-## 📸 | Screenshots
+1. Fill in `.env` as in step 1 above. The bot connects to `127.0.0.1:2333` with password `youshallnotpass` by default; change that with `LAVALINK_HOST`, `LAVALINK_PORT` and `LAVALINK_PASSWORD`.
+2. Start a Lavalink v4 server. `./lavalink/fetch.sh` downloads Lavalink 4.2.2 and the YouTube plugin into `lavalink/`, already configured. Start it from that folder with `java -Xmx160m -XX:+UseSerialGC -jar Lavalink.jar` (Java 17 or newer). On Nix, `./start.sh` starts Lavalink and the bot together.
+3. Install, register the slash commands, and start the bot:
+   ```sh
+   npm install
+   npm run deploy
+   node index.js
+   ```
 
-Soon
+## Resource use
 
-## 🚀 | Deploy
+Measured with `docker stats` while playing YouTube tracks:
 
-[![Deploy to heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/SudhanPlayz/Discord-MusicBot/tree/v5)
-[![Open in Gitpod](https://camo.githubusercontent.com/76e60919474807718793857d8eb615e7a50b18b04050577e5a35c19421f260a3/68747470733a2f2f676974706f642e696f2f627574746f6e2f6f70656e2d696e2d676974706f642e737667)](https://gitpod.io/#https://github.com/SudhanPlayz/Discord-MusicBot/tree/v5)
+| Container | Idle | Playing |
+|---|---|---|
+| NodeLink (Bun) | 25 MiB | 35 to 65 MiB, about 3% of one CPU core |
+| Bot | 48 MiB | 62 MiB |
+| Lavalink 4.2.2, tuned JVM (alternative) | 148 MiB | 215 MiB |
 
-## ✨ | Contributors
+The Lavalink figure uses the JVM limits in `docker-compose.lavalink.yml`. With Java's defaults, Lavalink used about 590 MB at idle.
 
-Contributions are always welcomed :D Make sure to follow [Contributing.md](/CONTRIBUTING.md)
+## Known limits
 
-<a href="https://github.com/SudhanPlayz/Discord-MusicBot/graphs/contributors">
+- YouTube changes things every few weeks. When playback breaks, update the YouTube source first. [README-LOCAL.md](README-LOCAL.md) has the steps for both servers.
+- Spotify links need your own API credentials (`SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env`, from the [Spotify developer dashboard](https://developer.spotify.com/dashboard)). Without them, the Spotify plugin isn't loaded.
+- SoundCloud doesn't work in Lavalink 4.2.2.
+- The web dashboard is turned off in the Docker setup (`WEBSITE=""`). It was never fully working in the original v5.
+
+[README-LOCAL.md](README-LOCAL.md) has more detail: the tuning behind the numbers above, NodeLink versus Lavalink, and self-hosting yt-cipher.
+
+## License and credits
+
+The bot was written by [SudhanPlayz](https://github.com/SudhanPlayz), [DarrenOfficial](https://github.com/DarrenOfficial) and the [original contributors](https://github.com/ItzSudhan/Discord-MusicBot/graphs/contributors). Its [license](LICENSE.md) applies to this fork as well: private hosting and personal use only, with the credits left unchanged.
+
+<a href="https://github.com/ItzSudhan/Discord-MusicBot/graphs/contributors">
   <img src="https://contributors-img.web.app/image?repo=SudhanPlayz/Discord-MusicBot" />
 </a>
 
-## 🌟 | Made with
-
-- [Discord.js](https://discord.js.org/)
-- [Lavalink](https://github.com/freyacodes/Lavalink) with erela.js
-- [Express](https://expressjs.com/)
-- [Next JS](https://nextjs.org/)
-- [Next UI](https://nextui.org)
-- [Material UI Icons](https://mui.com/material-ui/material-icons/)
+Built with [discord.js](https://discord.js.org/), [erela.js](https://github.com/MenuDocs/erela.js), [NodeLink](https://github.com/PerformanC/NodeLink), [Lavalink](https://github.com/lavalink-devs/Lavalink) and [Express](https://expressjs.com/).
