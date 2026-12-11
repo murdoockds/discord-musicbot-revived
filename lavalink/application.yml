@@ -1,0 +1,107 @@
+# Lavalink 4.2.2 config for Discord-MusicBot (local).
+# Lavalink v4 >= 4.2.0 is required: Discord enforces DAVE (E2EE voice) since 2026-03,
+# and Lavalink v3 can no longer join voice channels.
+server:
+  port: 2333
+  address: 127.0.0.1
+
+lavalink:
+  # The YouTube plugin jar sits in ./plugins and is loaded from there.
+  # It is not listed under `plugins:` on purpose: some DNS ad blockers block
+  # maven.lavalink.dev, and then Lavalink cannot download it at startup.
+  # Download or update it with ./fetch.sh
+  pluginsDir: "./plugins"
+  server:
+    password: "youshallnotpass"
+    sources:
+      youtube: false # replaced by the youtube-plugin
+      # Unused sources off to save memory; turn back on if you need them.
+      bandcamp: false
+      soundcloud: false # broken in 4.2.2 ("Did not detect any supported formats")
+      twitch: false
+      vimeo: false
+      http: true # direct audio file URLs
+      local: false
+      nico: false
+    filters:
+      volume: true
+      equalizer: true
+      karaoke: true
+      timescale: true
+      tremolo: true
+      vibrato: true
+      distortion: true
+      rotation: true
+      channelMix: true
+      lowPass: true
+    bufferDurationMs: 400
+    frameBufferDurationMs: 2000 # per-player audio buffer; 5000 is the default
+    opusEncodingQuality: 10
+    resamplingQuality: LOW
+    trackStuckThresholdMs: 10000
+    useSeekGhosting: true
+    youtubePlaylistLoadLimit: 6
+    playerUpdateInterval: 10
+    youtubeSearchEnabled: true
+    soundcloudSearchEnabled: false
+    gc-warnings: true
+    # Higher timeouts recommended by yt-cipher (avoids "Read timed out").
+    timeouts:
+      connectTimeoutMs: 10000
+      connectionRequestTimeoutMs: 10000
+      socketTimeoutMs: 10000
+
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: true
+    # Queried in order. MUSIC is search-only.
+    # Tested 2026-12-11 without OAuth: only MWEB and IOS could play audio
+    # (ANDROID_VR 403, WEB/WEBEMBEDDED/TV no formats). Keep them first.
+    # IOS has no Opus formats, so Lavalink transcodes (a bit more CPU).
+    clients:
+      - MUSIC
+      - MWEB
+      - IOS
+      - WEB
+      - ANDROID_VR
+      - TVHTML5_SIMPLY
+    # YouTube's player script changes too often for the plugin's built-in
+    # signature decipher ("Must find sig function"), so deciphering goes to
+    # yt-cipher. Public instance by default; see README-LOCAL.md to self-host.
+    remoteCipher:
+      url: "https://cipher.kikkia.dev/"
+      userAgent: "discord-musicbot-local"
+    # If YouTube starts answering "Sign in to confirm you're not a bot",
+    # enable OAuth with a burner Google account (see README-LOCAL.md).
+    # oauth:
+    #   enabled: true
+    #   vr:
+    #     refreshToken: "..."
+    #     skipInitialization: true
+
+metrics:
+  prometheus:
+    enabled: false
+    endpoint: /metrics
+
+logging:
+  file:
+    path: ./logs/
+  level:
+    root: INFO
+    lavalink: INFO
+    dev.lavalink.youtube.http.YoutubeOauth2Handler: INFO
+  request:
+    enabled: false
+    includeClientInfo: true
+    includeHeaders: false
+    includeQueryString: true
+    includePayload: false
+    maxPayloadLength: 10000
+  logback:
+    rollingpolicy:
+      max-file-size: 1GB
+      max-history: 30

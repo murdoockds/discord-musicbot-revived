@@ -1,0 +1,48 @@
+# Alternative pack: Discord-MusicBot + official Lavalink 4 (heavier than NodeLink,
+# ~150-215 MiB). Use: docker compose -f docker-compose.lavalink.yml up -d --build
+#   1. cp .env.example .env and fill in token, clientId, adminId
+#   2. ./lavalink/fetch.sh            (downloads the YouTube plugin jar)
+#   3. docker compose -f docker-compose.lavalink.yml run --rm bot node deploy/deployGlobal.js   (once)
+#   4. docker compose -f docker-compose.lavalink.yml up -d --build
+services:
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4.2.2-alpine
+    container_name: music-lavalink
+    restart: unless-stopped
+    environment:
+      # The JVM defaults to a quarter of host RAM and several GC threads.
+      # A few guilds fit in a 160 MB heap; raise -Xmx if you see OutOfMemoryError.
+      _JAVA_OPTIONS: >-
+        -Xms32m -Xmx160m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m
+        -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss512k
+      SERVER_ADDRESS: 0.0.0.0 # application.yml binds 127.0.0.1 for non-Docker use
+    volumes:
+      - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
+      - ./lavalink/plugins:/opt/Lavalink/plugins:ro
+    # No ports published: only the bot talks to Lavalink, over the compose network.
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header='Authorization: youshallnotpass' http://127.0.0.1:2333/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  bot:
+    build: .
+    image: discord-musicbot:latest
+    container_name: discord-musicbot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      LAVALINK_HOST: lavalink
+      WEBSITE: "" # no dashboard/API server on port 4200
+    volumes:
+      - bot-data:/data
+    mem_limit: 200m
+    depends_on:
+      lavalink:
+        condition: service_healthy
+
+volumes:
+  bot-data:

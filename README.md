@@ -21,10 +21,20 @@ What do you gain from it? Let us explain:
  - More commands and functionalities
  - And so much more to come!
 
+## 🔧 | About this fork
+
+The upstream bot stopped playing music in March 2026. Discord now requires DAVE (end-to-end encrypted voice), which Lavalink v3 doesn't support, and the bot's music library (erela.js) only speaks the v3 protocol. This fork changes that:
+
+- `lib/erela-v4-compat.js` makes erela.js talk the Lavalink v4 protocol, so the bot works with Lavalink 4.2+ or NodeLink without changes to its commands.
+- `docker compose up -d --build` runs the bot with [NodeLink](https://github.com/PerformanC/NodeLink) on Bun (about 25 to 35 MiB of RAM). `docker-compose.lavalink.yml` runs the official Lavalink instead.
+- YouTube playback works with the current YouTube plugin and a remote signature decipher. Spotify links need your own API keys.
+
+Setup, measurements and what to do when YouTube breaks again: [README-LOCAL.md](README-LOCAL.md).
+
 ## 🚧 | Prerequisites
 
-- [Node.js 16+](https://nodejs.org/en/download/)
-- [Lavalink Server](https://code.darrennathanael.com/how-to-lavalink)
+- [Node.js 22+](https://nodejs.org/en/download/) (or Docker)
+- A Lavalink v4 server (Lavalink 4.2.0 or newer, or NodeLink). Both are included in this repository's Docker setup.
 - You'll need to run `npm run deploy` or `yarn deploy`. to initialized the slash commands. _You can do this on your pc
   locally_
 
@@ -41,14 +51,13 @@ What do you gain from it? Let us explain:
 ## 📝 | Tutorial
 
 ### 🐳 Docker
-You should configure the `config.js` file with the host `"lavalink"`, using the same `password` and `port` as specified in `docker/application.yml`.
-
-Build and start bot and lavalink
+Copy `.env.example` to `.env` and fill in `token`, `clientId` and `adminId`. Then register the slash commands once, and build and start the bot and NodeLink:
 ```sh
-docker-compose up -d --build
+docker compose run --rm bot node deploy/deployGlobal.js
+docker compose up -d --build
 ```
 ### 💪🏻 Non-Docker
-> The `config.js` file should be configured first. Don't forget to add a lavalink host
+> Fill in `.env` (see `.env.example`). The Lavalink node defaults to `127.0.0.1:2333` with password `youshallnotpass`; change it with `LAVALINK_HOST`, `LAVALINK_PORT` and `LAVALINK_PASSWORD`. See [README-LOCAL.md](README-LOCAL.md) for running Lavalink 4 locally.
 
 Install all dependencies and deploy Slash Commands
 ```sh

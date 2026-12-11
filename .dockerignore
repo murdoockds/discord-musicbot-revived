@@ -1,2 +1,12 @@
 node_modules
 npm-debug.log
+.git
+.env
+lavalink
+dashboard
+assets
+flake.lock
+*.log
+db.json
+dbList.json
+.guild_dbs

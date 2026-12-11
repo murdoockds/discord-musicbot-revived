@@ -1,27 +1,41 @@
-version: "3"
-
+# Discord-MusicBot + NodeLink (Lavalink v4-compatible, DAVE-capable) on Bun.
+#   1. cp .env.example .env and fill in token, clientId, adminId
+#   2. docker compose run --rm bot node deploy/deployGlobal.js   (once)
+#   3. docker compose up -d --build
+# Lavalink instead of NodeLink: docker compose -f docker-compose.lavalink.yml up -d --build
 services:
-  discord-musicbot:
+  nodelink:
+    build: ./nodelink
+    image: nodelink-bun:3.9.0
+    container_name: music-nodelink
+    restart: unless-stopped
+    volumes:
+      - ./nodelink/config.ts:/app/config.ts:ro
+    # No ports published: only the bot talks to NodeLink, over the compose network.
+    # Measured ~24 MiB idle, ~35 MiB after 16 tracks.
+    mem_limit: 160m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header='Authorization: youshallnotpass' http://127.0.0.1:2333/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  bot:
     build: .
     image: discord-musicbot:latest
     container_name: discord-musicbot
     restart: unless-stopped
-    networks:
-      - lavalink-net
+    env_file: .env
+    environment:
+      LAVALINK_HOST: nodelink
+      WEBSITE: "" # no dashboard/API server on port 4200
+    volumes:
+      - bot-data:/data
+    mem_limit: 200m
     depends_on:
-      - lavalink
-    volumes:
-      - ./config.js:/usr/src/app/config.js:ro
+      nodelink:
+        condition: service_healthy
 
-  lavalink:
-    image: fredboat/lavalink:3.7.12
-    container_name: music-lavalink
-    hostname: lavalink
-    restart: unless-stopped
-    networks:
-      - lavalink-net
-    volumes:
-      - ./docker/application.yml:/opt/Lavalink/application.yml:ro
-
-networks:
-  lavalink-net:
+volumes:
+  bot-data:
